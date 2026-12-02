@@ -9,6 +9,7 @@ Option analytics (47 tools in total), contributed in #23 by @mrafatpanah.
 - **`option_chain(include_greeks=true)`**: Black-Scholes Greeks and implied volatility per leg (risk-free rate defaults to 30%); no Greeks when the price has no implied volatility.
 
 ### Fixed (found in review of #23)
+- Closing-price-only (TAL) symbols such as `خاذین3` are found by `search_symbol` and accepted by `trades`, `trade_summary` and the other symbol tools. TSETMC's search never returns them, so the resolver now falls back to the exchange's market-watch feed, which lists them with their insCode (#24).
 - Maximum profit and loss of strategies with stock or put legs were read from the plotted 70%-130% price window instead of the true extremes at a zero price (a covered call showed a loss of 19.7 million rial instead of 71.5 million).
 - Greeks were computed from an invented 40% volatility when no implied volatility existed.
 

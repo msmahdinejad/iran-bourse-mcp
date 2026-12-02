@@ -131,6 +131,7 @@ async def test_resolver_no_exact_match_suggests_alternatives():
     respx.get(url__regex=r".*GetInstrumentSearch/.*").mock(
         return_value=httpx.Response(200, json={"instrumentSearch": [row("فولاد", "فولاد مباركه", "1")]})
     )
+    respx.get(url__regex=r".*GetMarketWatch.*").mock(return_value=httpx.Response(200, json={"marketwatch": []}))  # the TAL fallback finds nothing
     http = Http()
     with pytest.raises(SymbolError, match="Closest"):
         await Resolver(TseApi(http)).resolve("فولادد")

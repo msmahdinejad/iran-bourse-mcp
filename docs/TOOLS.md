@@ -307,7 +307,7 @@ Which symbols are halted or flagged. 'suspended' lists symbols whose trading is 
 
 ### `search_symbol`
 
-Find instruments by symbol or name fragment; returns symbol, name, market, board, insCode (جستجوی نماد).
+Find instruments by symbol or name fragment; returns symbol, name, market, board, insCode (جستجوی نماد). Also finds the closing-price-only (TAL) instruments whose symbols end in 3, such as خاذین3, whose ticks trades and trade_summary return.
 
 | parameter | type | description |
 |---|---|---|

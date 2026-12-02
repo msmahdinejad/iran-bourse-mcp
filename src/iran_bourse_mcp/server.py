@@ -248,7 +248,7 @@ async def supervisor_messages(
 
 @tool()
 async def search_symbol(query: str, limit: Annotated[int, Field(ge=1, le=50, description="Maximum rows to return (1-50); the server rejects larger values")] = 15) -> dict:
-    """Find instruments by symbol or name fragment; returns symbol, name, market, board, insCode (جستجوی نماد)."""
+    """Find instruments by symbol or name fragment; returns symbol, name, market, board, insCode (جستجوی نماد). Also finds the closing-price-only (TAL) instruments whose symbols end in 3, such as خاذین3, whose ticks trades and trade_summary return."""
     return await svc().search_symbol(query, limit)
 
 
