@@ -7,6 +7,8 @@ import re
 from dataclasses import dataclass
 
 from .api import TseApi
+from .client import NotAvailable, UpstreamError
+from .market import BOARD_TITLES
 from .text import ascii_digits, clean, match_key
 
 _INS_CODE = re.compile(r"^\d{12,20}$")
@@ -46,6 +48,19 @@ class Instrument:
         if self.board:
             out["board"] = self.board
         return out
+
+
+def _from_feed_row(row: dict) -> Instrument:
+    """An instrument from a row of the exchange's market-watch feed (keys ``lva`` symbol, ``lvc`` name, ``insID`` ISIN)."""
+    board = (row.get("cGrValCot") or "").strip()
+    return Instrument(
+        ins_code=str(row["insCode"]),
+        symbol=clean(row.get("lva")) or "",
+        name=clean(row.get("lvc")) or "",
+        flow=int(row.get("flow") or 0),
+        board=BOARD_TITLES.get(board) or board or None,
+        isin=row.get("insID"),
+    )
 
 
 def _from_search_row(row: dict) -> Instrument:
@@ -101,11 +116,28 @@ class Resolver:
                 best, best_day = row, day
         return best
 
+    async def feed_symbols(self, key: str, *, exact: bool = True) -> list[dict]:
+        """Rows of the market-watch feed whose symbol is (or, with ``exact=False``, contains) ``key``.
+
+        TSETMC's search does not return the closing-price-only (TAL) instruments whose symbols end in 3 (``خساپا3``), but the market
+        feed lists them with their insCode. Lowest market id first; an unreachable feed means no rows.
+        """
+        try:
+            rows = await self._api.market_watch_all()
+        except (NotAvailable, UpstreamError):
+            return []
+        found = [r for r in rows if r.get("insCode") and (match_key(r.get("lva")) == key if exact else key in match_key(r.get("lva")))]
+        found.sort(key=lambda r: (int(r.get("flow") or 99), str(r.get("cGrValCot") or "")))
+        return found
+
     async def _by_symbol(self, ref: str) -> Instrument:
         rows = await self._api.search(ascii_digits(clean(ref) or ref))
-        if not rows:
-            raise SymbolError(f"No instrument matches {ref!r}.")
         key = match_key(ref)
+        if not rows:
+            from_feed = await self.feed_symbols(key)
+            if from_feed:
+                return _from_feed_row(from_feed[0])
+            raise SymbolError(f"No instrument matches {ref!r}.")
         exact = [r for r in rows if match_key(r.get("lVal18AFC")) == key]
         if not exact:
             exact = [r for r in rows if match_key(r.get("lVal30")) == key]
@@ -116,6 +148,9 @@ class Resolver:
             exact.sort(key=lambda r: (int(r.get("flow") or 99), str(r.get("cgrValCot") or "")))
             # ... but a ticker that moved boards leaves a dead record behind, so take the one that traded most recently.
             return _from_search_row(await self._most_recent(exact[:4]))
+        from_feed = await self.feed_symbols(key)
+        if from_feed:
+            return _from_feed_row(from_feed[0])
         suggestions = ", ".join(
             f"{clean(r.get('lVal18AFC'))} ({clean(r.get('lVal30'))})" for r in rows[:8]
         )

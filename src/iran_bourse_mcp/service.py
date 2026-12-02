@@ -973,6 +973,17 @@ class Bourse:
     async def search_symbol(self, query: str, limit: int = 15) -> dict:
         rows = await self.api.search(ascii_digits(clean(query) or query))
         out = []
+        if not rows:  # the search never returns closing-price-only (TAL) symbols such as خساپا3; the market feed does
+            for r in (await self.resolver.feed_symbols(match_key(query), exact=False))[: _clamp(limit, 1, 50)]:
+                out.append(
+                    {
+                        "symbol": clean(r.get("lva")),
+                        "name": clean(r.get("lvc")),
+                        "ins_code": str(r.get("insCode")),
+                        "market": FLOW_NAMES.get(int(r.get("flow") or 0), str(r.get("flow"))),
+                        "board": marketfeed.BOARD_TITLES.get((r.get("cGrValCot") or "").strip()) or clean(r.get("cGrValCot")),
+                    }
+                )
         for r in rows[: _clamp(limit, 1, 50)]:
             out.append(
                 {
