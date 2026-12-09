@@ -192,3 +192,15 @@ def test_previous_trading_day_skips_weekends_and_holidays():
     assert previous_trading_day(_dt.date(2026, 11, 11)) == _dt.date(2026, 11, 10)  # Wednesday -> Tuesday
     assert previous_trading_day(_dt.date(2026, 11, 14)) == _dt.date(2026, 11, 11)  # Saturday -> Wednesday
     assert previous_trading_day(_dt.date(2026, 12, 26)) == _dt.date(2026, 12, 22)  # 23 Dec is a holiday
+
+
+@pytest.mark.parametrize("value", ["09:30:15:07", "0930159", "093015x", "09:xx", "09::15"])
+def test_parse_time_rejects_malformed_input(value):
+    with pytest.raises(dates.DateError):
+        dates.parse_time(value)
+
+
+def test_parse_time_preserves_localized_and_compact_inputs():
+    assert dates.parse_time("۹:۳۰:۱۵") == 93015
+    assert dates.parse_time(930) == 93000
+    assert dates.parse_time(None, default=123000) == 123000
