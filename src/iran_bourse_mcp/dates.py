@@ -132,6 +132,8 @@ def parse_time(value: str | int | None, *, default: int | None = None) -> int | 
     if value is None or value == "":
         return default
     text = ascii_digits(str(value).strip())
+    if not re.fullmatch(r"\d{1,6}|\d{1,2}:\d{1,2}(?::\d{1,2})?", text):
+        raise DateError(f"Invalid time {value!r}")
     if ":" in text:
         parts = [int(p) for p in text.split(":")]
         while len(parts) < 3:
