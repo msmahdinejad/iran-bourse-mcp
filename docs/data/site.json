@@ -1,6 +1,6 @@
 {
- "tests": 873,
- "version": "0.5.0",
+ "tests": 884,
+ "version": "0.6.0",
  "tools": [
   {
    "name": "market_status",
@@ -904,7 +904,7 @@
   {
    "name": "search_symbol",
    "group": "Symbol",
-   "description": "Find instruments by symbol or name fragment; returns symbol, name, market, board, insCode (جستجوی نماد).",
+   "description": "Find instruments by symbol or name fragment; returns symbol, name, market, board, insCode (جستجوی نماد). Also finds the closing-price-only (TAL) instruments whose symbols end in 3, such as خاذین3, whose ticks trades and trade_summary return.",
    "fa": "جستجوی نماد",
    "params": [
     {
