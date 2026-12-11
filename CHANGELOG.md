@@ -8,10 +8,11 @@ Option analytics (47 tools in total), contributed in #23 by @mrafatpanah.
 - **`option_arbitrage`**: scans contracts near expiry for options below intrinsic value, box spreads and put-call parity deviations, ranked by annualized yield. Estimates from quoted or closing prices, before commissions and margin.
 - **`option_chain(include_greeks=true)`**: Black-Scholes Greeks and implied volatility per leg (risk-free rate defaults to 30%); no Greeks when the price has no implied volatility.
 
-### Fixed (found in review of #23)
+### Fixed
+- The time filters `from_time`/`to_time` of `trades`, `trade_summary` and `order_book_history` reject malformed times with a clear error instead of reading them silently as another time: `09:30:15:07` was taken as 09:30:15, `0930159` as 09:30:15, `+930` as 09:30 and `-5` as 00:05:00, and non-numeric fields such as `09:xx` failed with a raw `ValueError`. Accepted forms are unchanged: `HH:MM`, `HH:MM:SS` (one or two digits per field), up to six compact digits (`930`, `0930`, `093015`) and Persian or Arabic digits (#26 by @Abolfazlrwm).
 - Closing-price-only (TAL) symbols such as `خاذین3` are found by `search_symbol` and accepted by `trades`, `trade_summary` and the other symbol tools. TSETMC's search never returns them, so the resolver now falls back to the exchange's market-watch feed, which lists them with their insCode (#24).
-- Maximum profit and loss of strategies with stock or put legs were read from the plotted 70%-130% price window instead of the true extremes at a zero price (a covered call showed a loss of 19.7 million rial instead of 71.5 million).
-- Greeks were computed from an invented 40% volatility when no implied volatility existed.
+- Maximum profit and loss of strategies with stock or put legs were read from the plotted 70%-130% price window instead of the true extremes at a zero price (a covered call showed a loss of 19.7 million rial instead of 71.5 million; found in review of #23).
+- Greeks were computed from an invented 40% volatility when no implied volatility existed (found in review of #23).
 
 ## 0.5.0 (2026-11-11)
 
